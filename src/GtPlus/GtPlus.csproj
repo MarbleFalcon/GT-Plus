@@ -24,7 +24,7 @@
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />
     <!-- The About window reads the shipped version from version.json -->
-    <AvaloniaResource Include="../../version.json" Link="Assets/version.json" />
+    <AvaloniaResource Include="../../fork-version.json" Link="Assets/version.json" />
   </ItemGroup>
 
   <ItemGroup>

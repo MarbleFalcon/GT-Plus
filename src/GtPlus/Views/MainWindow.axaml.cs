@@ -62,6 +62,11 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        if (OperatingSystem.IsMacOS())
+        {
+            ConfigureMacMenuGestures(MainMenu.Items);
+            RedoMenuItem.InputGesture = new KeyGesture(Key.Z, KeyModifiers.Meta | KeyModifiers.Shift);
+        }
 
         _prefs.Load();
         GtCanvas.OutsideCanvasOpacity = _prefs.OutsideCanvasOpacity;
@@ -150,6 +155,11 @@ public partial class MainWindow : Window
         GtCanvas.GuideEditRequested    += (_, guide) => _ = EditGuide(guide);
 
         // ruler offsets follow the viewport, which moves on scroll, zoom and relayout
+        CanvasScrollViewer.SizeChanged += (_, e) =>
+        {
+            // Leave room to pan even when the whole document fits in the viewport.
+            GtCanvas.Margin = new Thickness(e.NewSize.Width * 0.6, e.NewSize.Height * 0.6);
+        };
         CanvasScrollViewer.ScrollChanged += (_, _) => UpdateRulers();
         CanvasScrollViewer.LayoutUpdated += (_, _) => UpdateRulers();
         GtCanvas.PointerMoved  += OnCanvasPointerMovedForRulers;
@@ -164,6 +174,9 @@ public partial class MainWindow : Window
 
         // tunnel so we intercept before ScrollViewer's own handlers run
         CanvasScrollViewer.AddHandler(PointerWheelChangedEvent,  OnScrollViewerWheel,    RoutingStrategies.Tunnel);
+        // Avalonia registers magnification as a bubbling-only event.
+        CanvasScrollViewer.AddHandler(InputElement.PointerTouchPadGestureMagnifyEvent,
+            OnCanvasMagnify, RoutingStrategies.Bubble, handledEventsToo: true);
         CanvasScrollViewer.AddHandler(PointerPressedEvent,        OnScrollViewerPressed,  RoutingStrategies.Tunnel);
         CanvasScrollViewer.AddHandler(PointerMovedEvent,          OnScrollViewerMoved,    RoutingStrategies.Tunnel);
         CanvasScrollViewer.AddHandler(PointerReleasedEvent,       OnScrollViewerReleased, RoutingStrategies.Tunnel);
@@ -187,6 +200,21 @@ public partial class MainWindow : Window
             if (ReferenceEquals(v, owner) || ReferenceEquals(v, focused)) return;
 
         focusManager.Focus(null);
+    }
+
+    private static void ConfigureMacMenuGestures(Avalonia.Controls.ItemCollection items)
+    {
+        foreach (var item in items.OfType<MenuItem>())
+        {
+            if (item.InputGesture is { } gesture)
+            {
+                var modifiers = PlatformKeys.NormalizeCommand(gesture.KeyModifiers);
+                if (modifiers.HasFlag(KeyModifiers.Control))
+                    item.InputGesture = new KeyGesture(gesture.Key,
+                        (modifiers & ~KeyModifiers.Control) | KeyModifiers.Meta);
+            }
+            ConfigureMacMenuGestures(item.Items);
+        }
     }
 
     protected override void OnOpened(EventArgs e)
@@ -782,118 +810,135 @@ public partial class MainWindow : Window
         base.OnKeyDown(e);
 
         // while an interactive web page holds the keyboard, a bare letter is text for the page and not a tool shortcut
-        if (GtCanvas.WebInputFocused && e.KeyModifiers == KeyModifiers.None) return;
+        var modifiers = PlatformKeys.NormalizeCommand(e.KeyModifiers);
+        if (GtCanvas.WebInputFocused && modifiers == KeyModifiers.None) return;
+
+        if (e.Source is TextBox && modifiers.HasFlag(KeyModifiers.Control) &&
+            e.Key is Key.A or Key.C or Key.V or Key.X or Key.Z or Key.Y) return;
 
         switch (e.Key)
         {
-            case Key.S when e.KeyModifiers == KeyModifiers.None && e.Source is not TextBox:
+            case Key.S when modifiers == KeyModifiers.None && e.Source is not TextBox:
                 SetTool(CanvasTool.Select);
                 e.Handled = true;
                 break;
-            case Key.E when e.KeyModifiers == KeyModifiers.None && e.Source is not TextBox:
+            case Key.E when modifiers == KeyModifiers.None && e.Source is not TextBox:
                 SetTool(CanvasTool.Edit);
                 e.Handled = true;
                 break;
-            case Key.T when e.KeyModifiers == KeyModifiers.None && e.Source is not TextBox:
+            case Key.T when modifiers == KeyModifiers.None && e.Source is not TextBox:
                 SetTool(CanvasTool.TextBox);
                 e.Handled = true;
                 break;
-            case Key.R when e.KeyModifiers == KeyModifiers.None && e.Source is not TextBox:
+            case Key.R when modifiers == KeyModifiers.None && e.Source is not TextBox:
                 SetTool(CanvasTool.Rectangle);
                 e.Handled = true;
                 break;
-            case Key.K when e.KeyModifiers == KeyModifiers.None && e.Source is not TextBox:
+            case Key.K when modifiers == KeyModifiers.None && e.Source is not TextBox:
                 SetTool(CanvasTool.Ticker);
                 e.Handled = true;
                 break;
-            case Key.W when e.KeyModifiers == KeyModifiers.None && e.Source is not TextBox:
+            case Key.W when modifiers == KeyModifiers.None && e.Source is not TextBox:
                 SetTool(CanvasTool.Web);
                 e.Handled = true;
                 break;
-            case Key.I when e.KeyModifiers == KeyModifiers.None && e.Source is not TextBox:
+            case Key.I when modifiers == KeyModifiers.None && e.Source is not TextBox:
                 _ = InsertImageAsync();
                 e.Handled = true;
                 break;
-            case Key.I when e.KeyModifiers == KeyModifiers.Shift && e.Source is not TextBox:
+            case Key.I when modifiers == KeyModifiers.Shift && e.Source is not TextBox:
                 _ = InsertImageSequenceAsync(fromFolder: false);
                 e.Handled = true;
                 break;
-            case Key.I when e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift) && e.Source is not TextBox:
+            case Key.I when modifiers == (KeyModifiers.Control | KeyModifiers.Shift) && e.Source is not TextBox:
                 _ = InsertImageSequenceAsync(fromFolder: true);
                 e.Handled = true;
                 break;
-            case Key.F2 when e.KeyModifiers == KeyModifiers.None && e.Source is not TextBox:
+            case Key.F2 when modifiers == KeyModifiers.None && e.Source is not TextBox:
                 if (LayersPanel.BeginRenameFocused()) e.Handled = true;
                 break;
-            case Key.Z when e.KeyModifiers == KeyModifiers.Control:
+            case Key.Z when modifiers == (KeyModifiers.Control | KeyModifiers.Shift):
+                DoRedo();
+                e.Handled = true;
+                break;
+            case Key.Z when modifiers == KeyModifiers.Control:
                 DoUndo();
                 e.Handled = true;
                 break;
-            case Key.C when e.KeyModifiers == KeyModifiers.Control && e.Source is not TextBox:
+            case Key.C when modifiers == KeyModifiers.Control && e.Source is not TextBox:
                 DoCopy();
                 e.Handled = true;
                 break;
-            case Key.V when e.KeyModifiers == KeyModifiers.Control && e.Source is not TextBox:
+            case Key.V when modifiers == KeyModifiers.Control && e.Source is not TextBox:
                 _ = DoPasteAsync();
                 e.Handled = true;
                 break;
-            case Key.D when e.KeyModifiers == KeyModifiers.Control && e.Source is not TextBox:
+            case Key.D when modifiers == KeyModifiers.Control && e.Source is not TextBox:
                 DoDuplicateElements();
                 e.Handled = true;
                 break;
-            case Key.Delete when e.KeyModifiers == KeyModifiers.None && e.Source is not TextBox:
+            case Key.Back when OperatingSystem.IsMacOS() && modifiers == KeyModifiers.None && e.Source is not TextBox:
+            case Key.Delete when modifiers == KeyModifiers.None && e.Source is not TextBox:
                 // falls through to the canvas when the timeline has no clips selected
                 if (!_timelineIsActiveSurface || !TimelinePanel.DeleteSelectedClips())
                     DoDeleteElements();
                 e.Handled = true;
                 break;
-            case Key.Y when e.KeyModifiers == KeyModifiers.Control:
+            case Key.Y when modifiers == KeyModifiers.Control:
                 DoRedo();
                 e.Handled = true;
                 break;
-            case Key.S when e.KeyModifiers == KeyModifiers.Control:
+            case Key.S when modifiers == KeyModifiers.Control:
                 DoSave();
                 e.Handled = true;
                 break;
-            case Key.S when e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift):
+            case Key.S when modifiers == (KeyModifiers.Control | KeyModifiers.Shift):
                 _ = DoSaveAs();
                 e.Handled = true;
                 break;
-            case Key.N when e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift):
+            case Key.N when modifiers == KeyModifiers.Control:
+                NewDocument(1920, 1080);
+                e.Handled = true;
+                break;
+            case Key.W when modifiers == KeyModifiers.Control:
+                Close();
+                e.Handled = true;
+                break;
+            case Key.N when modifiers == (KeyModifiers.Control | KeyModifiers.Shift):
                 DoNewLayer();
                 e.Handled = true;
                 break;
-            case Key.D when e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift):
+            case Key.D when modifiers == (KeyModifiers.Control | KeyModifiers.Shift):
                 DoDuplicateLayer();
                 e.Handled = true;
                 break;
-            case Key.T when e.KeyModifiers == KeyModifiers.Control:
+            case Key.T when modifiers == KeyModifiers.Control:
                 SetTimelineVisible(!TimelinePanel.IsVisible);
                 e.Handled = true;
                 break;
             // Ctrl on Windows/Linux, Cmd on macOS; the menu gestures are display-only, so the keys are wired here
-            case Key.O when e.KeyModifiers is KeyModifiers.Control or KeyModifiers.Meta:
+            case Key.O when modifiers == KeyModifiers.Control:
                 _ = OpenFileAsync();
                 e.Handled = true;
                 break;
-            case Key.R when e.KeyModifiers is KeyModifiers.Control or KeyModifiers.Meta:
+            case Key.R when modifiers == KeyModifiers.Control:
                 _ = ReloadFileAsync();
                 e.Handled = true;
                 break;
-            case Key.R when e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift):
+            case Key.R when modifiers == (KeyModifiers.Control | KeyModifiers.Shift):
                 SetRulersVisible(!TopRuler.IsVisible);
                 e.Handled = true;
                 break;
-            case Key.OemSemicolon when e.KeyModifiers == KeyModifiers.Control:
+            case Key.OemSemicolon when modifiers == KeyModifiers.Control:
                 ShowGuidesMenuItem.IsChecked = !ShowGuidesMenuItem.IsChecked;
                 ToggleShowGuides_Click(this, new RoutedEventArgs());
                 e.Handled = true;
                 break;
-            case Key.OemSemicolon when e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift):
+            case Key.OemSemicolon when modifiers == (KeyModifiers.Control | KeyModifiers.Shift):
                 SetSnapEnabled(!GtCanvas.SnapEnabled);
                 e.Handled = true;
                 break;
-            case Key.OemSemicolon when e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Alt):
+            case Key.OemSemicolon when modifiers == (KeyModifiers.Control | KeyModifiers.Alt):
                 LockGuidesMenuItem.IsChecked = !LockGuidesMenuItem.IsChecked;
                 ToggleLockGuides_Click(this, new RoutedEventArgs());
                 e.Handled = true;
@@ -904,11 +949,11 @@ public partial class MainWindow : Window
                 TopLevel.GetTopLevel(this)?.FocusManager?.Focus(null);
                 e.Handled = true;
                 break;
-            case Key.Escape when e.KeyModifiers == KeyModifiers.None:
+            case Key.Escape when modifiers == KeyModifiers.None:
                 GtCanvas.ClearSelection();
                 e.Handled = true;
                 break;
-            case Key.Space when e.KeyModifiers == KeyModifiers.None
+            case Key.Space when modifiers == KeyModifiers.None
                              && e.Source is not TextBox && TimelinePanel.IsVisible:
                 TimelinePanel.TogglePlay();
                 e.Handled = true;
@@ -1084,13 +1129,18 @@ public partial class MainWindow : Window
         var docW = GtCanvas.Document?.Width  ?? 1920;
         var docH = GtCanvas.Document?.Height ?? 1080;
 
-        // subtract the fixed 24px Margin on each side of the canvas
+        // Leave a small visual inset when fitting the document.
         const double margin = 48;
         var zoom = Math.Min(
             (viewport.Width  - margin) / docW,
             (viewport.Height - margin) / docH);
 
         SetZoom(zoom);
+        CanvasScrollViewer.UpdateLayout();
+        var extent = CanvasScrollViewer.Extent;
+        CanvasScrollViewer.Offset = new Vector(
+            Math.Max(0, (extent.Width - viewport.Width) / 2),
+            Math.Max(0, (extent.Height - viewport.Height) / 2));
     }
 
     private void ZoomSlider_ValueChanged(object? sender, RangeBaseValueChangedEventArgs e)
@@ -1101,24 +1151,50 @@ public partial class MainWindow : Window
 
     private void Fit_Click(object? sender, RoutedEventArgs e) => FitToWindow();
 
+    private void ZoomAt(Point anchor, double factor)
+    {
+        if (!double.IsFinite(factor) || factor <= 0) return;
+        var oldZoom = _zoom;
+        var oldOffset = CanvasScrollViewer.Offset;
+        SetZoom(_zoom * factor);
+        CanvasScrollViewer.UpdateLayout();
+        var margin = GtCanvas.Margin;
+        var ratio = _zoom / oldZoom;
+        CanvasScrollViewer.Offset = new Vector(
+            (anchor.X + oldOffset.X - margin.Left) * ratio + margin.Left - anchor.X,
+            (anchor.Y + oldOffset.Y - margin.Top) * ratio + margin.Top - anchor.Y);
+    }
+
+    private void OnCanvasMagnify(object? sender, PointerDeltaEventArgs e)
+    {
+        // AppKit sends the change in magnification for each gesture event.
+        ZoomAt(e.GetPosition(CanvasScrollViewer), 1 + e.Delta.X);
+        e.Handled = true;
+    }
+
     private void OnScrollViewerWheel(object? sender, PointerWheelEventArgs e)
     {
-        if (!e.KeyModifiers.HasFlag(KeyModifiers.Control)) return;
-        e.Handled = true;
+        if ((e.Source as Visual)?.FindAncestorOfType<ScrollBar>(includeSelf: true) is not null)
+            return;
 
-        var factor = e.Delta.Y > 0 ? 1.1 : 1.0 / 1.1;
-        var oldZoom = _zoom;
-        var mousePos = e.GetPosition(CanvasScrollViewer);
-        var oldOffset = CanvasScrollViewer.Offset;
+        if (e.KeyModifiers.HasFlag(PlatformKeys.Primary) || e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        {
+            if (e.Delta.Y != 0)
+                ZoomAt(e.GetPosition(CanvasScrollViewer), Math.Pow(1.1, e.Delta.Y));
+            e.Handled = true;
+            return;
+        }
 
-        SetZoom(_zoom * factor);
+        // Let an explicitly focused interactive web page receive its own wheel input.
+        if (GtCanvas.WebInputFocused || e.KeyModifiers.HasFlag(KeyModifiers.Alt)) return;
 
-        // adjust scroll so the doc point under the mouse stays fixed; canvas has a fixed 24px Margin inside the ScrollViewer content
-        const double margin = 24;
-        var zoomRatio = _zoom / oldZoom;
+        // Avalonia's macOS backend reports precise trackpad deltas in units of 1/50 point.
+        var offset = CanvasScrollViewer.Offset;
+        const double scrollScale = 50;
         CanvasScrollViewer.Offset = new Vector(
-            (mousePos.X + oldOffset.X - margin) * zoomRatio + margin - mousePos.X,
-            (mousePos.Y + oldOffset.Y - margin) * zoomRatio + margin - mousePos.Y);
+            offset.X - e.Delta.X * scrollScale,
+            offset.Y - e.Delta.Y * scrollScale);
+        e.Handled = true;
     }
 
     private void OnScrollViewerPressed(object? sender, PointerPressedEventArgs e)
@@ -1363,6 +1439,10 @@ public partial class MainWindow : Window
         FileMenu.Items.Clear();
 
         var newItem = new MenuItem { Header = "_New" };
+        var defaultNew = new MenuItem { Header = "HD1080 (default)", InputGesture = new KeyGesture(Key.N, PlatformKeys.Primary) };
+        defaultNew.Click += (_, _) => NewDocument(1920, 1080);
+        newItem.Items.Add(defaultNew);
+        newItem.Items.Add(new Separator());
         var presets = new[]
         {
             ("HD720  (1280×720)",          1280.0, 720.0),
@@ -1385,7 +1465,7 @@ public partial class MainWindow : Window
         var open = new MenuItem
         {
             Header = "_Open...",
-            InputGesture = new KeyGesture(Key.O, KeyModifiers.Control)
+            InputGesture = new KeyGesture(Key.O, PlatformKeys.Primary)
         };
         open.Click += OpenFile_Click;
         FileMenu.Items.Add(open);
@@ -1394,7 +1474,7 @@ public partial class MainWindow : Window
         {
             Header = "_Reload",
             IsEnabled = _currentPath is not null,
-            InputGesture = new KeyGesture(Key.R, KeyModifiers.Control)
+            InputGesture = new KeyGesture(Key.R, PlatformKeys.Primary)
         };
         ToolTip.SetTip(reload, "Reopen the current file from disk");
         reload.Click += async (_, _) => await ReloadFileAsync();
@@ -1406,7 +1486,7 @@ public partial class MainWindow : Window
         {
             Header = "_Save",
             IsEnabled = _currentPath is not null,
-            InputGesture = new KeyGesture(Key.S, KeyModifiers.Control)
+            InputGesture = new KeyGesture(Key.S, PlatformKeys.Primary)
         };
         save.Click += Save_Click;
         FileMenu.Items.Add(save);
@@ -1415,7 +1495,7 @@ public partial class MainWindow : Window
         {
             Header = "Save _As...",
             IsEnabled = hasDoc,
-            InputGesture = new KeyGesture(Key.S, KeyModifiers.Control | KeyModifiers.Shift)
+            InputGesture = new KeyGesture(Key.S, PlatformKeys.Primary | KeyModifiers.Shift)
         };
         saveAs.Click += SaveAs_Click;
         FileMenu.Items.Add(saveAs);
@@ -1575,6 +1655,9 @@ public partial class MainWindow : Window
         return await dialog.ShowDialog<ReloadChoice>(this);
     }
 
+    public System.Threading.Tasks.Task OpenFromSystemAsync(string path) =>
+        OpenPath(path);
+
     private async System.Threading.Tasks.Task OpenPath(string path, bool confirmDiscard = true)
     {
         if (confirmDiscard && !await ConfirmDiscardChanges()) return;
@@ -1652,12 +1735,11 @@ public partial class MainWindow : Window
     private void FitIfCanvasOverflows()
     {
         var viewport = CanvasScrollViewer.Viewport;
-        var extent   = CanvasScrollViewer.Extent;
         if (viewport.Width <= 0 || viewport.Height <= 0) return;
 
-        // half a pixel of slack keeps layout rounding from tripping a needless refit
-        if (extent.Width  > viewport.Width  + 0.5 ||
-            extent.Height > viewport.Height + 0.5)
+        // Compare the document itself, excluding the scrollable pasteboard.
+        if (GtCanvas.Width  > viewport.Width  + 0.5 ||
+            GtCanvas.Height > viewport.Height + 0.5)
         {
             FitToWindow();
         }

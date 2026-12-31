@@ -561,7 +561,7 @@ public partial class LayersPanelControl : UserControl
 
             // Explorer-style: Ctrl toggles one row, Shift selects the range from the anchor, Ctrl+Shift adds that range
             var shift      = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
-            var ctrl       = e.KeyModifiers.HasFlag(KeyModifiers.Control);
+            var ctrl       = e.KeyModifiers.HasFlag(PlatformKeys.Primary);
             var selected   = _canvas.SelectedElements;
             bool inMultiSel = !shift && !ctrl && selected.Contains(element) && selected.Count > 1;
 

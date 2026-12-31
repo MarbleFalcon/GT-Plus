@@ -8,6 +8,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using GtPlus.Models;
+using GtPlus.Services;
 
 namespace GtPlus.Controls;
 
@@ -576,7 +577,7 @@ public class TimelineTrackControl : Control
         var props = e.GetCurrentPoint(this).Properties;
         if (!props.IsLeftButtonPressed) return;
 
-        bool ctrl  = e.KeyModifiers.HasFlag(KeyModifiers.Control);
+        bool ctrl  = e.KeyModifiers.HasFlag(PlatformKeys.Primary);
         bool shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
 
         e.Pointer.Capture(this);
@@ -683,7 +684,7 @@ public class TimelineTrackControl : Control
 
         if (_drag == DragMode.None)
         {
-            Cursor = CursorFor(p, e.KeyModifiers.HasFlag(KeyModifiers.Control));
+            Cursor = CursorFor(p, e.KeyModifiers.HasFlag(PlatformKeys.Primary));
             return;
         }
 

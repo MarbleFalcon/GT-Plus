@@ -10,9 +10,13 @@ public static class Logger
 
     public static void Init()
     {
-        var logPath = Path.Combine(AppContext.BaseDirectory, "vmix-gt-plus.log");
         try
         {
+            var logDir = OperatingSystem.IsMacOS()
+                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Logs", "GTPlus")
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GTPlus", "Logs");
+            Directory.CreateDirectory(logDir);
+            var logPath = Path.Combine(logDir, "gtplus.log");
             _file = new StreamWriter(logPath, append: false) { AutoFlush = true };
             Write("INFO", $"Log started - {logPath}");
         }

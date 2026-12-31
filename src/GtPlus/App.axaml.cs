@@ -2,6 +2,8 @@ using System.IO;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using GtPlus.Views;
 
 namespace GtPlus;
@@ -13,7 +15,22 @@ public partial class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            desktop.MainWindow = new MainWindow { StartupPath = StartupPathFromArgs(desktop.Args) };
+        {
+            var window = new MainWindow { StartupPath = StartupPathFromArgs(desktop.Args) };
+            desktop.MainWindow = window;
+            if (TryGetFeature(typeof(IActivatableLifetime)) is IActivatableLifetime activation)
+                activation.Activated += (_, e) =>
+                {
+                    if (e is not FileActivatedEventArgs files) return;
+                    var path = files.Files.FirstOrDefault()?.TryGetLocalPath();
+                    if (path is null) return;
+                    Dispatcher.UIThread.Post(async () =>
+                    {
+                        window.Activate();
+                        await window.OpenFromSystemAsync(path);
+                    });
+                };
+        }
         base.OnFrameworkInitializationCompleted();
     }
 

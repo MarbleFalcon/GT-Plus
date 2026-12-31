@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using GtPlus.Models;
+using GtPlus.Services;
 
 namespace GtPlus.Controls;
 
@@ -154,7 +155,7 @@ public class RulerControl : Control
 
         if (_draggingGuide)
         {
-            Canvas?.UpdateGuideDrag(DocPointFor(e), e.KeyModifiers.HasFlag(KeyModifiers.Control));
+            Canvas?.UpdateGuideDrag(DocPointFor(e), e.KeyModifiers.HasFlag(PlatformKeys.Primary));
             e.Handled = true;
             return;
         }

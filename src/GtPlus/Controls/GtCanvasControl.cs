@@ -930,7 +930,7 @@ public class GtCanvasControl : Control
         if (!props.IsLeftButtonPressed) return;
 
         var docPt = ToDocPoint(e.GetPosition(this));
-        var ctrl  = e.KeyModifiers.HasFlag(KeyModifiers.Control);
+        var ctrl  = e.KeyModifiers.HasFlag(PlatformKeys.Primary);
         var shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
         var alt   = e.KeyModifiers.HasFlag(KeyModifiers.Alt);
 
@@ -1067,7 +1067,7 @@ public class GtCanvasControl : Control
 
         // Ctrl+wheel is the editor's zoom whatever is under the pointer, everything else scrolls the page it is over
         if (IsPreviewing || _webPreviews is null || e.Handled) return;
-        if (e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Alt)) return;
+        if (e.KeyModifiers.HasFlag(PlatformKeys.Primary) || e.KeyModifiers.HasFlag(KeyModifiers.Alt)) return;
 
         var docPt = ToDocPoint(e.GetPosition(this));
         if (HitTestInteractiveWeb(docPt) is not ({ } layer, { } web)) return;
@@ -1170,7 +1170,7 @@ public class GtCanvasControl : Control
 
         if (_draggedGuide is not null)
         {
-            UpdateGuideDrag(docPt, e.KeyModifiers.HasFlag(KeyModifiers.Control));
+            UpdateGuideDrag(docPt, e.KeyModifiers.HasFlag(PlatformKeys.Primary));
             e.Handled = true;
             return;
         }
@@ -1197,7 +1197,7 @@ public class GtCanvasControl : Control
             var target    = docPt;
 
             _snapLines.Clear();
-            if (_snapEngine is not null && !shiftHeld && !e.KeyModifiers.HasFlag(KeyModifiers.Control))
+            if (_snapEngine is not null && !shiftHeld && !e.KeyModifiers.HasFlag(PlatformKeys.Primary))
             {
                 var dx = docPt.X - _resizeStart.X;
                 var dy = docPt.Y - _resizeStart.Y;
@@ -1227,7 +1227,7 @@ public class GtCanvasControl : Control
 
             _snapLines.Clear();
             bool snappedX = false, snappedY = false;
-            if (_snapEngine is not null && !e.KeyModifiers.HasFlag(KeyModifiers.Control))
+            if (_snapEngine is not null && !e.KeyModifiers.HasFlag(PlatformKeys.Primary))
             {
                 var moved = new Rect(_moveOriginBounds.X + dx, _moveOriginBounds.Y + dy,
                                      _moveOriginBounds.Width, _moveOriginBounds.Height);
@@ -1258,7 +1258,7 @@ public class GtCanvasControl : Control
 
             _snapLines.Clear();
             // an aspect-constrained resize derives one axis from the other, so a snap on either axis would fight the constraint; Ctrl suspends snapping the same way it does moves
-            if (_snapEngine is not null && !shiftHeld && !e.KeyModifiers.HasFlag(KeyModifiers.Control))
+            if (_snapEngine is not null && !shiftHeld && !e.KeyModifiers.HasFlag(PlatformKeys.Primary))
             {
                 var dx = docPt.X - _resizeStart.X;
                 var dy = docPt.Y - _resizeStart.Y;
@@ -1288,7 +1288,7 @@ public class GtCanvasControl : Control
 
             _snapLines.Clear();
             bool snappedX = false, snappedY = false;
-            if (_snapEngine is not null && !e.KeyModifiers.HasFlag(KeyModifiers.Control))
+            if (_snapEngine is not null && !e.KeyModifiers.HasFlag(PlatformKeys.Primary))
             {
                 var moved = new Rect(_moveOriginBounds.X + dx, _moveOriginBounds.Y + dy,
                                      _moveOriginBounds.Width, _moveOriginBounds.Height);

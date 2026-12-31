@@ -52,8 +52,8 @@ public record UpdateCheckResult(bool Success, UpdateInfo? Latest, bool IsNewer, 
 
 public class UpdateService
 {
-    public const string ReleasesUrl = "https://github.com/Coow/GT-Plus/releases";
-    private const string LatestApi  = "https://api.github.com/repos/Coow/GT-Plus/releases/latest";
+    public const string ReleasesUrl = "https://github.com/MarbleFalcon/GT-Plus/releases";
+    private const string LatestApi  = "https://api.github.com/repos/MarbleFalcon/GT-Plus/releases/latest";
 
     // GitHub rejects requests without a User-Agent; the timeout keeps a startup check from hanging the app
     private static readonly HttpClient Http = CreateClient();

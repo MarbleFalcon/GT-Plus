@@ -7,6 +7,37 @@ Built with [Avalonia UI](https://avaloniaui.net/) - runs on Windows, macOS, and 
 
 ---
 
+## macOS fork
+
+The macOS build is a self-contained `GTPlus.app`. Move it to Applications and
+open it from Finder. Use **Open With › GTPlus** on a `.gtzip` file to associate
+it with the editor. The app is locally signed; public distribution requires
+Developer ID signing and notarization.
+
+### macOS controls
+
+- Command+O / S / Shift+S: open, save, save as.
+- Command+Z / Shift+Z: undo and redo.
+- Command+C / V / D: copy, paste and duplicate.
+- Command+N: new HD document; Command+W: close the window.
+- Two finger scrolling: pan the canvas in either direction.
+- Pinch: zoom around the pointer. Command or Control plus scrolling also zooms.
+- The Fit button centers the document in the workspace.
+
+### Build the app
+
+On macOS with the .NET 10 SDK installed:
+
+```bash
+./macos/build-app.sh osx-arm64
+# Intel: ./macos/build-app.sh osx-x64
+```
+
+The app is written to `dist/macos/GTPlus.app`. Set `DOTNET` to the SDK
+executable path if it is not on PATH. The script refuses to overwrite an
+existing app at the destination. An optional second argument selects a
+different output directory.
+
 ## Prerequisites
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) or newer

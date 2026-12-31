@@ -11,7 +11,7 @@
 
         <!-- menu bar -->
         <DockPanel DockPanel.Dock="Top">
-        <Menu DockPanel.Dock="Left">
+        <Menu x:Name="MainMenu" DockPanel.Dock="Left">
             <MenuItem Header="_File" x:Name="FileMenu" />
             <MenuItem Header="_Edit" SubmenuOpened="EditMenu_SubmenuOpened">
                 <MenuItem x:Name="UndoMenuItem"
@@ -488,7 +488,7 @@
                 <controls:GtCanvasControl x:Name="GtCanvas"
                                           HorizontalAlignment="Center"
                                           VerticalAlignment="Center"
-                                          Margin="24" />
+                                          Margin="512" />
             </ScrollViewer>
         </Grid>
 

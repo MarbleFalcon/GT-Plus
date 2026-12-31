@@ -68,7 +68,7 @@ Set-StrictMode -Version Latest
 
 $RepoRoot    = $PSScriptRoot
 $ProjectPath = Join-Path $RepoRoot 'src/GtPlus/GtPlus.csproj'
-$VersionFile = Join-Path $RepoRoot 'version.json'
+$VersionFile = Join-Path $RepoRoot 'fork-version.json'
 $DistRoot    = Join-Path $RepoRoot 'dist'
 $ExeBaseName = 'GTPlus'
 
@@ -107,7 +107,7 @@ else {
 
 Write-Step "Building GT Plus $version ($Configuration) - previous version was $current"
 
-# --- Stamp version.json before publishing ------------------------------------
+# --- Stamp fork-version.json before publishing ------------------------------------
 # It is embedded as an AvaloniaResource, so it has to hold the new version by
 # the time dotnet publish runs. Kept so it can be put back if a build fails.
 
