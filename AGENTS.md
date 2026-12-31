@@ -1,9 +1,17 @@
-# Repository workflow
+# Правила репозитория
 
-Use `upstream` for Coow/GT-Plus and `origin` for the fork. Keep `main`
-stable. Develop changes on `feature/*` branches and upstream integrations on
-`sync/upstream-*` branches. Follow UPSTREAM.md and open a PR for review.
-Keep fork-version.json independent of the upstream version.json.
+## Резервные копии
 
-Store Codex-created backups in ~/Documents/backup, creating the
-directory if needed. Use unique names to avoid overwriting existing backups.
+Хранить резервные копии Codex в ~/Documents/backup. Создавать папку при
+необходимости и использовать уникальные имена.
+
+## Работа с форками
+
+- Использовать `upstream` для оригинала, `origin` для собственного форка.
+- Держать `main` стабильной. Разрабатывать функции в `feature/*`, интегрировать оригинал в `sync/upstream-*`.
+- Перед синхронизацией проверить чистоту рабочей копии, обновить `main` через `git pull --ff-only origin main`, получить изменения и теги `upstream`.
+- Сравнить целевой commit с последним интегрированным SHA. При существенном расхождении переносить нужные коммиты выборочно и фиксировать пропуски.
+- Проверить изменения локально, включая формат данных, интерфейс и сборки целевых платформ. Описать непроверенные пункты.
+- Зафиксировать SHA, версию и пропущенные изменения в `UPSTREAM.md`. Создать PR в `main` для проверки пользователем. Не сливать без его решения.
+- Нумеровать релизы форка независимо. Сохранять лицензию и авторство оригинала.
+- GitHub Actions нигде не использовать. Не создавать и не запускать workflows GitHub Actions. Проверки и сборки выполнять локально.

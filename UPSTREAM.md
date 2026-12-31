@@ -36,3 +36,12 @@ the new tag or commit and compare it with the baseline above.
 
 For a selected integration, record each omitted commit and the reason here.
 Do not use GitHub's automatic Sync fork to update `main` directly.
+
+## Local validation for GT-Plus
+
+Run `dotnet run --project tools/GtZipSmoke -- gtzip-examples` from the repository
+root. Build macOS with `./macos/build-app.sh osx-arm64` and Windows with
+`dotnet publish src/GtPlus/GtPlus.csproj -c Release -r win-x64 --self-contained true`.
+Open and save a representative GTZIP in the editor. Check shortcuts, canvas
+navigation and pinch zoom on macOS, and keyboard and canvas interaction on
+Windows. Record any checks that could not be performed in the PR.
